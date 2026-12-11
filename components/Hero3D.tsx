@@ -3,13 +3,11 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
-const TECH_CARDS = [
-  { label: 'Node.js', style: { top: '14%', left: '8%' } },
-  { label: 'Next.js', style: { top: '18%', right: '9%' } },
-  { label: 'TypeScript', style: { top: '48%', left: '4%' } },
-  { label: 'React', style: { top: '52%', right: '5%' } },
-  { label: 'PostgreSQL', style: { bottom: '16%', left: '12%' } },
-  { label: 'Three.js', style: { bottom: '14%', right: '11%' } },
+const EXTRA_CARDS = [
+  { label: 'Node.js', style: { top: '16%', left: '8%' } },
+  { label: 'TypeScript', style: { top: '20%', right: '8%' } },
+  { label: 'React', style: { bottom: '18%', left: '10%' } },
+  { label: 'Three.js', style: { bottom: '16%', right: '10%' } },
 ];
 
 export default function Hero3D() {
@@ -37,7 +35,7 @@ export default function Hero3D() {
     scene.environment = envTex;
 
     const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
-    camera.position.set(0, 0, 12);
+    camera.position.set(0, 0, 11.5);
 
     const group = new THREE.Group();
     scene.add(group);
@@ -99,8 +97,7 @@ export default function Hero3D() {
       const w = el.clientWidth || 1, h = el.clientHeight || 1;
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
-      // Scale distance smoothly for mobile, tablet, and full-width desktop
-      camera.position.z = w < 640 ? 15.5 : w < 1024 ? 13 : 11.5;
+      camera.position.z = w < 640 ? 15 : w < 1024 ? 12.5 : 11;
       camera.updateProjectionMatrix();
     };
     resize();
@@ -150,19 +147,19 @@ export default function Hero3D() {
   }, []);
 
   return (
-    <div className="hero3d-wrapper">
+    <>
       {failed ? (
         <div className="hero3d-fallback" aria-hidden="true"><div className="art-sphere" /></div>
       ) : (
         <div ref={mount} className="hero3d" aria-hidden="true" />
       )}
       <div className="hero3d-badges" aria-hidden="true">
-        {TECH_CARDS.map((card) => (
+        {EXTRA_CARDS.map((card) => (
           <span key={card.label} className="hero3d-badge" style={card.style}>
             {card.label}
           </span>
         ))}
       </div>
-    </div>
+    </>
   );
 }
