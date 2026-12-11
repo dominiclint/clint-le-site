@@ -11,8 +11,8 @@ const FLOATING_CARDS = [
   { label: 'Next.js', style: { top: '8%', right: '6%' } },
   { label: 'TypeScript', style: { top: '42%', left: '3%' } },
   { label: 'React', style: { top: '44%', right: '3%' } },
-  { label: 'UI / UX', style: { bottom: '12%', left: '10%' } },
-  { label: 'Three.js', style: { bottom: '10%', right: '10%' } },
+  { label: 'UI / UX', style: { bottom: '18%', left: '10%' } },
+  { label: 'Three.js', style: { bottom: '16%', right: '10%' } },
 ];
 
 export default function Hero3DLoader() {
@@ -28,7 +28,6 @@ export default function Hero3DLoader() {
 
     hero.setAttribute('data-hero-root', 'true');
 
-    // Remove top spacing from <main> and every wrapper between hero and h1
     const main = hero.closest('main') as HTMLElement | null;
     if (main) {
       main.style.setProperty('padding-top', '0px', 'important');
@@ -42,7 +41,6 @@ export default function Hero3DLoader() {
       cur = cur.parentElement;
     }
 
-    // Create dedicated faint background layer for the globe
     let layer = hero.querySelector('.hero3d-bg-layer') as HTMLElement | null;
     if (!layer) {
       layer = document.createElement('div');
@@ -57,7 +55,6 @@ export default function Hero3DLoader() {
   return (
     <>
       <style>{`
-        /* Eliminate top gap between menu bar and hero section */
         main {
           padding-top: 0 !important;
           margin-top: 0 !important;
@@ -78,7 +75,6 @@ export default function Hero3DLoader() {
           overflow: hidden !important;
         }
 
-        /* Keep headline, eyebrow, tagline, CTAs, and stats tightly at the top */
         [data-hero-root="true"] > div:not(.hero3d-bg-layer):not(.hero3d-cards-layer),
         section:has(h1) > div:not(.hero3d-bg-layer):not(.hero3d-cards-layer) {
           position: relative !important;
@@ -93,13 +89,16 @@ export default function Hero3DLoader() {
           padding-top: 0 !important;
         }
 
-        /* Hide the old static visual box (which held UI/UX, BRAND, NEXT.JS & glowing orb) */
-        [data-hero-root="true"] div:not(:has(h1)):not(:has(a)):not(:has(button)):not(.hero3d-bg-layer):not(.hero3d):not(.hero3d-cards-layer):not(.hero3d-card-slot),
+        [data-hero-root="true"] div:not(:has(h1)):not(:has(a)):not(:has(button)):not(.hero3d-bg-layer):not(.hero3d):not(.hero3d-badges):not(.hero3d-cards-layer):not(.hero3d-card-slot),
         section:has(h1) > div > div:not(:has(h1)):not(:has(a)):not(:has(button)) {
           display: none !important;
         }
 
-        /* Center CTA buttons and stats row */
+        [data-hero-root="true"] span,
+        section:has(h1) span {
+          white-space: nowrap !important;
+        }
+
         [data-hero-root="true"] div:has(> a),
         [data-hero-root="true"] div:has(> button),
         section:has(h1) div:has(> a),
@@ -107,7 +106,7 @@ export default function Hero3DLoader() {
           justify-content: center !important;
         }
 
-        /* Faint full-bleed globe layer behind the text */
+        /* Full-width globe layer with smooth alpha mask fade so it disappears before the sliding card */
         .hero3d-bg-layer {
           position: absolute !important;
           top: 0 !important;
@@ -120,22 +119,19 @@ export default function Hero3DLoader() {
           pointer-events: none !important;
           user-select: none !important;
           touch-action: auto !important;
-          opacity: 0.4 !important;
-        }
-
-        /* Smooth bottom horizon fade */
-        .hero3d-bg-layer::after {
-          content: '';
-          position: absolute;
-          inset: 0;
-          background: linear-gradient(
+          opacity: 0.45 !important;
+          -webkit-mask-image: linear-gradient(
             to bottom,
-            rgba(10, 10, 14, 0.05) 0%,
-            rgba(10, 10, 14, 0.25) 55%,
-            rgba(10, 10, 14, 0.96) 100%
-          );
-          z-index: 2;
-          pointer-events: none;
+            rgba(0, 0, 0, 1) 0%,
+            rgba(0, 0, 0, 0.9) 48%,
+            rgba(0, 0, 0, 0) 86%
+          ) !important;
+          mask-image: linear-gradient(
+            to bottom,
+            rgba(0, 0, 0, 1) 0%,
+            rgba(0, 0, 0, 0.9) 48%,
+            rgba(0, 0, 0, 0) 86%
+          ) !important;
         }
 
         .hero3d,
@@ -149,7 +145,6 @@ export default function Hero3DLoader() {
           touch-action: auto !important;
         }
 
-        /* Crisp floating cards scattered around the globe (100% bright, never rotates) */
         .hero3d-cards-layer {
           position: absolute !important;
           inset: 0 !important;
