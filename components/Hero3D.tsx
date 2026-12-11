@@ -3,6 +3,15 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
+const TECH_CARDS = [
+  { label: 'Node.js', style: { top: '14%', left: '8%' } },
+  { label: 'Next.js', style: { top: '18%', right: '9%' } },
+  { label: 'TypeScript', style: { top: '48%', left: '4%' } },
+  { label: 'React', style: { top: '52%', right: '5%' } },
+  { label: 'PostgreSQL', style: { bottom: '16%', left: '12%' } },
+  { label: 'Three.js', style: { bottom: '14%', right: '11%' } },
+];
+
 export default function Hero3D() {
   const mount = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
@@ -28,7 +37,7 @@ export default function Hero3D() {
     scene.environment = envTex;
 
     const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
-    camera.position.set(0, 0, 9);
+    camera.position.set(0, 0, 12);
 
     const group = new THREE.Group();
     scene.add(group);
@@ -36,7 +45,7 @@ export default function Hero3D() {
     // Hero shape: iridescent torus knot
     const knotMat = new THREE.MeshPhysicalMaterial({
       color: 0x8a63ff, metalness: 0.55, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.08,
-      iridescence: 1, iridescenceIOR: 1.6, iridescenceThicknessRange: [200, 700], envMapIntensity: 1.5,
+      iridescence: 1, iridescenceIOR: 1.6, iridescenceThicknessRange:, envMapIntensity: 1.5,
     });
     const knot = new THREE.Mesh(new THREE.TorusKnotGeometry(1.35, 0.46, 320, 48, 2, 3), knotMat);
     group.add(knot);
@@ -68,12 +77,13 @@ export default function Hero3D() {
       sats.push({ m, r: 2.6 + Math.random() * 1.3, s: 0.2 + Math.random() * 0.35, o: Math.random() * Math.PI * 2, y: (Math.random() - 0.5) * 3 });
     }
 
-    // Stars
+    // Stars spread across full width
     const starGeo = new THREE.BufferGeometry();
-    const pts = new Float32Array(240 * 3);
-    for (let i = 0; i < 240; i++) {
-      const r = 4 + Math.random() * 5, a = Math.random() * Math.PI * 2, b = Math.acos(2 * Math.random() - 1);
-      pts[i * 3] = r * Math.sin(b) * Math.cos(a); pts[i * 3 + 1] = r * Math.sin(b) * Math.sin(a); pts[i * 3 + 2] = r * Math.cos(b) - 2;
+    const pts = new Float32Array(320 * 3);
+    for (let i = 0; i < 320; i++) {
+      pts[i * 3] = (Math.random() - 0.5) * 22;
+      pts[i * 3 + 1] = (Math.random() - 0.5) * 10;
+      pts[i * 3 + 2] = (Math.random() - 0.5) * 8 - 2;
     }
     starGeo.setAttribute('position', new THREE.BufferAttribute(pts, 3));
     const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xdfe3ff, size: 0.035, transparent: true, opacity: 0.7 }));
@@ -89,7 +99,8 @@ export default function Hero3D() {
       const w = el.clientWidth || 1, h = el.clientHeight || 1;
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
-      camera.position.z = w / h < 0.85 ? 17 : 13.5;
+      // Scale distance smoothly for mobile, tablet, and full-width desktop
+      camera.position.z = w < 640 ? 15.5 : w < 1024 ? 13 : 11.5;
       camera.updateProjectionMatrix();
     };
     resize();
@@ -124,7 +135,7 @@ export default function Hero3D() {
         s.m.position.set(Math.cos(a) * s.r, s.y + Math.sin(t * 0.7 + s.o) * 0.3, Math.sin(a) * s.r);
         s.m.rotation.x = t * 0.8 + s.o; s.m.rotation.y = t * 0.6;
       });
-      stars.rotation.y = t * 0.02;
+      stars.rotation.y = t * 0.015;
       renderer.render(scene, camera);
     };
     tick();
@@ -138,6 +149,20 @@ export default function Hero3D() {
     };
   }, []);
 
-  if (failed) return <div className="hero3d-fallback" aria-hidden="true"><div className="art-sphere" /></div>;
-  return <div ref={mount} className="hero3d" aria-hidden="true" />;
+  return (
+    <div className="hero3d-wrapper">
+      {failed ? (
+        <div className="hero3d-fallback" aria-hidden="true"><div className="art-sphere" /></div>
+      ) : (
+        <div ref={mount} className="hero3d" aria-hidden="true" />
+      )}
+      <div className="hero3d-badges" aria-hidden="true">
+        {TECH_CARDS.map((card) => (
+          <span key={card.label} className="hero3d-badge" style={card.style}>
+            {card.label}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
 }
