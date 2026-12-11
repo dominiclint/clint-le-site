@@ -1,17 +1,9 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-
-const TECH_CARDS = [
-  { label: 'Node.js', style: { top: '8%', left: '8%' } },
-  { label: 'Next.js', style: { top: '10%', right: '8%' } },
-  { label: 'TypeScript', style: { top: '42%', left: '5%' } },
-  { label: 'React', style: { top: '44%', right: '5%' } },
-];
 
 export default function Hero3D() {
   const mount = useRef<HTMLDivElement>(null);
-  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const el = mount.current;
@@ -20,7 +12,6 @@ export default function Hero3D() {
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
     } catch {
-      setFailed(true);
       return;
     }
 
@@ -32,11 +23,11 @@ export default function Hero3D() {
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
     camera.position.set(0, 1.35, 8.2);
-    camera.lookAt(0, 1.05, 0);
+    camera.lookAt(0, 1.1, 0);
 
     const globeGroup = new THREE.Group();
-    // Raised slightly so the Northern Hemisphere horizon sits right behind the top-aligned headline
-    globeGroup.position.set(0, -0.85, 0);
+    // Positioned high so the Northern Hemisphere crown sits right behind the raised headline
+    globeGroup.position.set(0, -0.55, 0);
     globeGroup.rotation.x = 0.18;
     scene.add(globeGroup);
 
@@ -133,22 +124,10 @@ export default function Hero3D() {
       globeGroup.add(new THREE.Line(arcGeo, arcMat));
     }
 
-    // 5. Equator Horizon Glow Ring
-    const eqGeo = new THREE.RingGeometry(radius * 0.995, radius * 1.02, 96);
-    const eqMat = new THREE.MeshBasicMaterial({
-      color: 0x8a63ff,
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.22,
-    });
-    const equatorRing = new THREE.Mesh(eqGeo, eqMat);
-    equatorRing.rotation.x = Math.PI / 2;
-    globeGroup.add(equatorRing);
-
     const resize = () => {
       const rect = el.getBoundingClientRect();
       const w = Math.max(Math.round(rect.width), window.innerWidth);
-      const h = Math.max(Math.round(rect.height), 440);
+      const h = Math.max(Math.round(rect.height), 430);
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.position.z = w < 640 ? 9.6 : w < 1024 ? 8.4 : 7.8;
@@ -165,7 +144,7 @@ export default function Hero3D() {
       raf = requestAnimationFrame(tick);
       const t = reduce ? 0 : clock.getElapsedTime();
 
-      // Pure continuous spin with zero pointer/touch/click interaction
+      // Autonomous rotation only
       globeGroup.rotation.y = t * 0.14;
       globeGroup.rotation.x = 0.18;
 
@@ -189,22 +168,5 @@ export default function Hero3D() {
     };
   }, []);
 
-  return (
-    <>
-      {failed ? (
-        <div className="hero3d-fallback" aria-hidden="true">
-          <div className="art-sphere" />
-        </div>
-      ) : (
-        <div ref={mount} className="hero3d" aria-hidden="true" />
-      )}
-      <div className="hero3d-badges" aria-hidden="true">
-        {TECH_CARDS.map((card) => (
-          <span key={card.label} className="hero3d-badge" style={card.style}>
-            {card.label}
-          </span>
-        ))}
-      </div>
-    </>
-  );
-}
+  return <div ref={mount} className="hero3d" aria-hidden="true" />;
+      }
