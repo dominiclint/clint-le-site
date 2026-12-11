@@ -3,12 +3,10 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 
 const TECH_CARDS = [
-  { label: 'Node.js', style: { top: '14%', left: '7%' } },
-  { label: 'Next.js', style: { top: '18%', right: '8%' } },
-  { label: 'TypeScript', style: { top: '52%', left: '4%' } },
-  { label: 'React', style: { top: '56%', right: '5%' } },
-  { label: 'UI / UX', style: { bottom: '14%', left: '12%' } },
-  { label: 'Three.js', style: { bottom: '12%', right: '11%' } },
+  { label: 'Node.js', style: { top: '12%', left: '8%' } },
+  { label: 'Next.js', style: { top: '14%', right: '8%' } },
+  { label: 'TypeScript', style: { top: '46%', left: '5%' } },
+  { label: 'React', style: { top: '48%', right: '5%' } },
 ];
 
 export default function Hero3D() {
@@ -32,69 +30,74 @@ export default function Hero3D() {
     renderer.domElement.style.cssText = 'width:100%;height:100%;display:block';
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
-    camera.position.set(0, 0.4, 9.5);
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+    camera.position.set(0, 1.35, 8.2);
+    camera.lookAt(0, 1.0, 0);
 
     const globeGroup = new THREE.Group();
-    // Tilt slightly like a digital world horizon
-    globeGroup.rotation.x = 0.25;
-    globeGroup.rotation.z = -0.12;
+    // Position so the Northern Hemisphere crown sits right behind the headline & tagline
+    globeGroup.position.set(0, -1.15, 0);
+    globeGroup.rotation.x = 0.18;
     scene.add(globeGroup);
 
-    const radius = 3.6;
+    const radius = 3.1;
 
-    // 1. Faint Wireframe Latitude/Longitude Grid
-    const wireGeo = new THREE.SphereGeometry(radius, 36, 24);
+    // 1. Northern Hemisphere Wireframe Grid (cuts off just below the equator)
+    const wireGeo = new THREE.SphereGeometry(radius, 40, 18, 0, Math.PI * 2, 0, Math.PI * 0.54);
     const wireMat = new THREE.MeshBasicMaterial({
       color: 0x8a63ff,
       wireframe: true,
       transparent: true,
-      opacity: 0.08,
+      opacity: 0.11,
     });
-    const wireSphere = new THREE.Mesh(wireGeo, wireMat);
-    globeGroup.add(wireSphere);
+    globeGroup.add(new THREE.Mesh(wireGeo, wireMat));
 
-    // 2. Digital Dotted Map Surface (Fibonacci Sphere Points)
-    const dotCount = 2400;
-    const dotPositions = new Float32Array(dotCount * 3);
+    // 2. Digital Dotted World Map on Northern Hemisphere Only (y >= -0.15)
+    const dotPositions: number[] = [];
+    const totalSamples = 3200;
     const phi = Math.PI * (3 - Math.sqrt(5));
-    for (let i = 0; i < dotCount; i++) {
-      const y = 1 - (i / (dotCount - 1)) * 2;
+    for (let i = 0; i < totalSamples; i++) {
+      const y = 1 - (i / (totalSamples - 1)) * 2;
+      if (y < -0.12) continue; // Cut off southern hemisphere
+
       const rAtY = Math.sqrt(1 - y * y);
       const theta = phi * i;
-      // Create organic continent-like clustering using trig wave mask
       const lat = Math.asin(y);
       const lon = theta % (Math.PI * 2);
-      const mask =
-        Math.sin(lat * 3.2 + 0.5) * Math.cos(lon * 2.1) +
-        Math.sin(lat * 5.5 - lon * 3.0) * 0.5;
-      const scale = mask > -0.15 ? radius : radius * 0.995;
 
-      dotPositions[i * 3] = Math.cos(theta) * rAtY * scale;
-      dotPositions[i * 3 + 1] = y * scale;
-      dotPositions[i * 3 + 2] = Math.sin(theta) * rAtY * scale;
+      // Organic continent dot density
+      const mask =
+        Math.sin(lat * 3.4 + 0.4) * Math.cos(lon * 2.2) +
+        Math.sin(lat * 5.8 - lon * 3.1) * 0.45;
+      if (mask < -0.35) continue;
+
+      dotPositions.push(
+        Math.cos(theta) * rAtY * radius,
+        y * radius,
+        Math.sin(theta) * rAtY * radius,
+      );
     }
+
     const dotGeo = new THREE.BufferGeometry();
-    dotGeo.setAttribute('position', new THREE.BufferAttribute(dotPositions, 3));
+    dotGeo.setAttribute('position', new THREE.Float32BufferAttribute(dotPositions, 3));
     const dotMat = new THREE.PointsMaterial({
       color: 0xb79cff,
-      size: 0.045,
+      size: 0.042,
       transparent: true,
-      opacity: 0.34,
+      opacity: 0.42,
     });
-    const dotGlobe = new THREE.Points(dotGeo, dotMat);
-    globeGroup.add(dotGlobe);
+    globeGroup.add(new THREE.Points(dotGeo, dotMat));
 
-    // 3. Glowing Network Nodes on the Globe
+    // 3. Glowing Network Nodes on Northern Hemisphere
     const nodeCoords: THREE.Vector3[] = [];
-    const nodeCount = 22;
-    const nodeGeo = new THREE.SphereGeometry(0.065, 12, 12);
+    const nodeGeo = new THREE.SphereGeometry(0.055, 10, 10);
 
-    for (let i = 0; i < nodeCount; i++) {
+    for (let i = 0; i < 18; i++) {
       const u = Math.random();
-      const v = Math.random();
+      // Restrict polar angle p to [0.15, PI * 0.52] so all nodes sit on Northern Hemisphere
+      const p = 0.15 + Math.random() * (Math.PI * 0.48);
       const theta = 2 * Math.PI * u;
-      const p = Math.acos(2 * v - 1);
+
       const pos = new THREE.Vector3(
         radius * Math.sin(p) * Math.cos(theta),
         radius * Math.cos(p),
@@ -102,63 +105,47 @@ export default function Hero3D() {
       );
       nodeCoords.push(pos);
 
-      const isLime = i % 2 === 0;
       const nodeMesh = new THREE.Mesh(
         nodeGeo,
         new THREE.MeshBasicMaterial({
-          color: isLime ? 0xc6ff4d : 0x9b72ff,
+          color: i % 2 === 0 ? 0xc6ff4d : 0x9b72ff,
           transparent: true,
-          opacity: 0.75,
+          opacity: 0.85,
         }),
       );
       nodeMesh.position.copy(pos);
       globeGroup.add(nodeMesh);
     }
 
-    // 4. Curved Network Arcs Connecting Nodes
+    // 4. Curved Network Connection Arcs across the Northern Hemisphere
     for (let i = 0; i < nodeCoords.length; i++) {
       const start = nodeCoords[i];
       const end = nodeCoords[(i + 3) % nodeCoords.length];
       const mid = start.clone().add(end).multiplyScalar(0.5);
       const dist = start.distanceTo(end);
-      mid.normalize().multiplyScalar(radius + dist * 0.22);
+      mid.normalize().multiplyScalar(radius + dist * 0.2);
 
       const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
-      const curvePts = curve.getPoints(36);
-      const arcGeo = new THREE.BufferGeometry().setFromPoints(curvePts);
+      const arcGeo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(32));
       const arcMat = new THREE.LineBasicMaterial({
         color: i % 2 === 0 ? 0xc6ff4d : 0x8a63ff,
         transparent: true,
-        opacity: 0.22,
+        opacity: 0.26,
       });
       globeGroup.add(new THREE.Line(arcGeo, arcMat));
     }
 
-    // 5. Outer Atmospheric Horizon Halo Ring
-    const haloGeo = new THREE.RingGeometry(radius * 1.03, radius * 1.06, 96);
-    const haloMat = new THREE.MeshBasicMaterial({
+    // 5. Equator Horizon Glow Ring
+    const eqGeo = new THREE.RingGeometry(radius * 0.995, radius * 1.02, 96);
+    const eqMat = new THREE.MeshBasicMaterial({
       color: 0x8a63ff,
       side: THREE.DoubleSide,
       transparent: true,
-      opacity: 0.14,
+      opacity: 0.22,
     });
-    const halo = new THREE.Mesh(haloGeo, haloMat);
-    scene.add(halo);
-
-    // 6. Subtle Ambient Star Dust
-    const starGeo = new THREE.BufferGeometry();
-    const starPts = new Float32Array(180 * 3);
-    for (let i = 0; i < 180; i++) {
-      starPts[i * 3] = (Math.random() - 0.5) * 18;
-      starPts[i * 3 + 1] = (Math.random() - 0.5) * 10;
-      starPts[i * 3 + 2] = (Math.random() - 0.5) * 6 - 3;
-    }
-    starGeo.setAttribute('position', new THREE.BufferAttribute(starPts, 3));
-    const stars = new THREE.Points(
-      starGeo,
-      new THREE.PointsMaterial({ color: 0xffffff, size: 0.03, transparent: true, opacity: 0.25 }),
-    );
-    scene.add(stars);
+    const equatorRing = new THREE.Mesh(eqGeo, eqMat);
+    equatorRing.rotation.x = Math.PI / 2;
+    globeGroup.add(equatorRing);
 
     const resize = () => {
       const rect = el.getBoundingClientRect();
@@ -166,8 +153,8 @@ export default function Hero3D() {
       const h = Math.max(Math.round(rect.height), 480);
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
-      // Keep the globe large and immersive behind text across all viewports
-      camera.position.z = w < 640 ? 9.8 : w < 1024 ? 8.6 : 7.8;
+      // Normal, balanced globe framing across mobile, tablet, and desktop
+      camera.position.z = w < 640 ? 9.6 : w < 1024 ? 8.4 : 7.8;
       camera.updateProjectionMatrix();
     };
     resize();
@@ -192,11 +179,8 @@ export default function Hero3D() {
       cur.x += (target.x - cur.x) * 0.04;
       cur.y += (target.y - cur.y) * 0.04;
 
-      // Smooth continuous spin + subtle pointer tilt
-      globeGroup.rotation.y = t * 0.14 + cur.x * 0.35;
-      globeGroup.rotation.x = 0.25 + cur.y * 0.2;
-      stars.rotation.y = t * 0.01;
-      halo.lookAt(camera.position);
+      globeGroup.rotation.y = t * 0.14 + cur.x * 0.3;
+      globeGroup.rotation.x = 0.18 + cur.y * 0.12;
 
       renderer.render(scene, camera);
     };
@@ -237,5 +221,5 @@ export default function Hero3D() {
       </div>
     </>
   );
-}
-
+            }
+      
