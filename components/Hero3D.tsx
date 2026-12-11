@@ -3,10 +3,10 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 
 const TECH_CARDS = [
-  { label: 'Node.js', style: { top: '12%', left: '8%' } },
-  { label: 'Next.js', style: { top: '14%', right: '8%' } },
-  { label: 'TypeScript', style: { top: '46%', left: '5%' } },
-  { label: 'React', style: { top: '48%', right: '5%' } },
+  { label: 'Node.js', style: { top: '8%', left: '8%' } },
+  { label: 'Next.js', style: { top: '10%', right: '8%' } },
+  { label: 'TypeScript', style: { top: '42%', left: '5%' } },
+  { label: 'React', style: { top: '44%', right: '5%' } },
 ];
 
 export default function Hero3D() {
@@ -27,22 +27,22 @@ export default function Hero3D() {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     el.appendChild(renderer.domElement);
-    renderer.domElement.style.cssText = 'width:100%;height:100%;display:block';
+    renderer.domElement.style.cssText = 'width:100%;height:100%;display:block;pointer-events:none';
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
     camera.position.set(0, 1.35, 8.2);
-    camera.lookAt(0, 1.0, 0);
+    camera.lookAt(0, 1.05, 0);
 
     const globeGroup = new THREE.Group();
-    // Position so the Northern Hemisphere crown sits right behind the headline & tagline
-    globeGroup.position.set(0, -1.15, 0);
+    // Raised slightly so the Northern Hemisphere horizon sits right behind the top-aligned headline
+    globeGroup.position.set(0, -0.85, 0);
     globeGroup.rotation.x = 0.18;
     scene.add(globeGroup);
 
     const radius = 3.1;
 
-    // 1. Northern Hemisphere Wireframe Grid (cuts off just below the equator)
+    // 1. Northern Hemisphere Wireframe Grid
     const wireGeo = new THREE.SphereGeometry(radius, 40, 18, 0, Math.PI * 2, 0, Math.PI * 0.54);
     const wireMat = new THREE.MeshBasicMaterial({
       color: 0x8a63ff,
@@ -52,20 +52,19 @@ export default function Hero3D() {
     });
     globeGroup.add(new THREE.Mesh(wireGeo, wireMat));
 
-    // 2. Digital Dotted World Map on Northern Hemisphere Only (y >= -0.15)
+    // 2. Digital Dotted World Map on Northern Hemisphere Only (y >= -0.12)
     const dotPositions: number[] = [];
     const totalSamples = 3200;
     const phi = Math.PI * (3 - Math.sqrt(5));
     for (let i = 0; i < totalSamples; i++) {
       const y = 1 - (i / (totalSamples - 1)) * 2;
-      if (y < -0.12) continue; // Cut off southern hemisphere
+      if (y < -0.12) continue;
 
       const rAtY = Math.sqrt(1 - y * y);
       const theta = phi * i;
       const lat = Math.asin(y);
       const lon = theta % (Math.PI * 2);
 
-      // Organic continent dot density
       const mask =
         Math.sin(lat * 3.4 + 0.4) * Math.cos(lon * 2.2) +
         Math.sin(lat * 5.8 - lon * 3.1) * 0.45;
@@ -94,7 +93,6 @@ export default function Hero3D() {
 
     for (let i = 0; i < 18; i++) {
       const u = Math.random();
-      // Restrict polar angle p to [0.15, PI * 0.52] so all nodes sit on Northern Hemisphere
       const p = 0.15 + Math.random() * (Math.PI * 0.48);
       const theta = 2 * Math.PI * u;
 
@@ -150,10 +148,9 @@ export default function Hero3D() {
     const resize = () => {
       const rect = el.getBoundingClientRect();
       const w = Math.max(Math.round(rect.width), window.innerWidth);
-      const h = Math.max(Math.round(rect.height), 480);
+      const h = Math.max(Math.round(rect.height), 440);
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
-      // Normal, balanced globe framing across mobile, tablet, and desktop
       camera.position.z = w < 640 ? 9.6 : w < 1024 ? 8.4 : 7.8;
       camera.updateProjectionMatrix();
     };
@@ -162,25 +159,15 @@ export default function Hero3D() {
     ro.observe(el);
     window.addEventListener('resize', resize);
 
-    const target = { x: 0, y: 0 };
-    const cur = { x: 0, y: 0 };
-    const onMove = (e: PointerEvent) => {
-      const r = el.getBoundingClientRect();
-      target.x = ((e.clientX - r.left) / (r.width || 1) - 0.5) * 2;
-      target.y = ((e.clientY - r.top) / (r.height || 1) - 0.5) * 2;
-    };
-    window.addEventListener('pointermove', onMove);
-
     const clock = new THREE.Clock();
     let raf = 0;
     const tick = () => {
       raf = requestAnimationFrame(tick);
       const t = reduce ? 0 : clock.getElapsedTime();
-      cur.x += (target.x - cur.x) * 0.04;
-      cur.y += (target.y - cur.y) * 0.04;
 
-      globeGroup.rotation.y = t * 0.14 + cur.x * 0.3;
-      globeGroup.rotation.x = 0.18 + cur.y * 0.12;
+      // Pure continuous spin with zero pointer/touch/click interaction
+      globeGroup.rotation.y = t * 0.14;
+      globeGroup.rotation.x = 0.18;
 
       renderer.render(scene, camera);
     };
@@ -190,7 +177,6 @@ export default function Hero3D() {
       cancelAnimationFrame(raf);
       ro.disconnect();
       window.removeEventListener('resize', resize);
-      window.removeEventListener('pointermove', onMove);
       scene.traverse((o) => {
         const obj = o as THREE.Mesh;
         obj.geometry?.dispose?.();
@@ -221,5 +207,4 @@ export default function Hero3D() {
       </div>
     </>
   );
-            }
-      
+}
