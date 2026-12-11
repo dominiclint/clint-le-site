@@ -10,15 +10,21 @@ export default function Hero3DLoader() {
   const [target, setTarget] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
-    const heroSection = document.querySelector('main > section:first-of-type') as HTMLElement | null;
-    if (!heroSection) return;
+    const h1 = document.querySelector('h1');
+    if (!h1) return;
 
-    // Create or reuse a dedicated full-bleed background layer inside the hero section
-    let layer = heroSection.querySelector('.hero3d-bg-layer') as HTMLElement | null;
+    // Find the hero container holding the main headline
+    const hero = (h1.closest('section') || h1.closest('header') || h1.parentElement?.parentElement) as HTMLElement | null;
+    if (!hero) return;
+
+    hero.setAttribute('data-hero-root', 'true');
+
+    // Inject the full-bleed background globe layer right inside the same hero container
+    let layer = hero.querySelector('.hero3d-bg-layer') as HTMLElement | null;
     if (!layer) {
       layer = document.createElement('div');
       layer.className = 'hero3d-bg-layer';
-      heroSection.prepend(layer);
+      hero.prepend(layer);
     }
     setTarget(layer);
   }, []);
@@ -26,22 +32,25 @@ export default function Hero3DLoader() {
   return (
     <>
       <style>{`
-        /* Single unified hero section */
-        main > section:first-of-type {
+        /* Target the exact hero section containing h1 */
+        section:has(h1),
+        header:has(h1),
+        [data-hero-root="true"] {
           position: relative !important;
           display: flex !important;
           flex-direction: column !important;
           align-items: center !important;
           justify-content: center !important;
           text-align: center !important;
-          min-height: clamp(560px, 80vh, 800px) !important;
+          min-height: clamp(540px, 78vh, 780px) !important;
           padding-top: clamp(4.5rem, 9vh, 7rem) !important;
           padding-bottom: clamp(3rem, 6vh, 4.5rem) !important;
           overflow: hidden !important;
         }
 
-        /* Flatten outer grid/flex container so text and background layer share the same box */
-        main > section:first-of-type > div:not(.hero3d-bg-layer) {
+        /* Flatten any 2-column grid wrapper so text & globe overlap in the same box */
+        [data-hero-root="true"] > div:not(.hero3d-bg-layer),
+        section:has(h1) > div:not(.hero3d-bg-layer) {
           position: relative !important;
           z-index: 10 !important;
           display: flex !important;
@@ -53,8 +62,9 @@ export default function Hero3DLoader() {
           margin: 0 auto !important;
         }
 
-        /* Remove the empty top spacer box where UI/UX, BRAND, NEXT.JS used to sit */
-        main > section:first-of-type > div:not(.hero3d-bg-layer) > div:not(:has(h1)):not(:has(a)):not(:has(button)) {
+        /* Collapse the empty right-hand visual box that pushed the headline down */
+        [data-hero-root="true"] div:not(:has(h1)):not(:has(a)):not(:has(button)):not(:has(span)):not(.hero3d-bg-layer):not(.hero3d):not(.hero3d-badges),
+        section:has(h1) > div > div:not(:has(h1)):not(:has(a)):not(:has(button)) {
           position: static !important;
           height: 0 !important;
           min-height: 0 !important;
@@ -62,18 +72,21 @@ export default function Hero3DLoader() {
           padding: 0 !important;
         }
 
-        /* Keep existing UI/UX, BRAND, NEXT.JS pills from wrapping vertically and tuck them cleanly */
-        main > section:first-of-type span {
+        /* Fix squished UI / UX pill and keep floating badges crisp */
+        [data-hero-root="true"] span,
+        section:has(h1) span {
           white-space: nowrap !important;
         }
 
         /* Center CTA buttons and stats row */
-        main > section:first-of-type div:has(> a),
-        main > section:first-of-type div:has(> button) {
+        [data-hero-root="true"] div:has(> a),
+        [data-hero-root="true"] div:has(> button),
+        section:has(h1) div:has(> a),
+        section:has(h1) div:has(> button) {
           justify-content: center !important;
         }
 
-        /* Full-bleed faint globe layer pinned directly behind the headline & tagline */
+        /* Faint full-bleed globe layer behind the headline and tagline */
         .hero3d-bg-layer {
           position: absolute !important;
           inset: 0 !important;
@@ -83,10 +96,10 @@ export default function Hero3DLoader() {
           transform: translateX(-50%) !important;
           z-index: 1 !important;
           pointer-events: none !important;
-          opacity: 0.42 !important;
+          opacity: 0.45 !important;
         }
 
-        /* Smooth gradient fade at the equator/bottom so text stays crisp */
+        /* Bottom fade so the Northern Hemisphere horizon dissolves smoothly */
         .hero3d-bg-layer::after {
           content: '';
           position: absolute;
@@ -94,7 +107,7 @@ export default function Hero3DLoader() {
           background: linear-gradient(
             to bottom,
             rgba(10, 10, 14, 0.1) 0%,
-            rgba(10, 10, 14, 0.35) 55%,
+            rgba(10, 10, 14, 0.3) 55%,
             rgba(10, 10, 14, 0.96) 100%
           );
           z-index: 2;
