@@ -13,13 +13,11 @@ export default function Hero3DLoader() {
     const h1 = document.querySelector('h1');
     if (!h1) return;
 
-    // Find the hero container holding the main headline
     const hero = (h1.closest('section') || h1.closest('header') || h1.parentElement?.parentElement) as HTMLElement | null;
     if (!hero) return;
 
     hero.setAttribute('data-hero-root', 'true');
 
-    // Inject the full-bleed background globe layer right inside the same hero container
     let layer = hero.querySelector('.hero3d-bg-layer') as HTMLElement | null;
     if (!layer) {
       layer = document.createElement('div');
@@ -32,7 +30,7 @@ export default function Hero3DLoader() {
   return (
     <>
       <style>{`
-        /* Target the exact hero section containing h1 */
+        /* Start directly below the navbar with minimal top spacing */
         section:has(h1),
         header:has(h1),
         [data-hero-root="true"] {
@@ -40,15 +38,16 @@ export default function Hero3DLoader() {
           display: flex !important;
           flex-direction: column !important;
           align-items: center !important;
-          justify-content: center !important;
+          justify-content: flex-start !important;
           text-align: center !important;
-          min-height: clamp(540px, 78vh, 780px) !important;
-          padding-top: clamp(4.5rem, 9vh, 7rem) !important;
-          padding-bottom: clamp(3rem, 6vh, 4.5rem) !important;
+          min-height: clamp(460px, 68vh, 700px) !important;
+          margin-top: 0.5rem !important;
+          padding-top: clamp(1rem, 2.5vh, 1.75rem) !important;
+          padding-bottom: clamp(2.5rem, 5vh, 4rem) !important;
           overflow: hidden !important;
         }
 
-        /* Flatten any 2-column grid wrapper so text & globe overlap in the same box */
+        /* Flatten any 2-column grid wrapper so text & globe overlap cleanly */
         [data-hero-root="true"] > div:not(.hero3d-bg-layer),
         section:has(h1) > div:not(.hero3d-bg-layer) {
           position: relative !important;
@@ -60,9 +59,10 @@ export default function Hero3DLoader() {
           width: 100% !important;
           max-width: 820px !important;
           margin: 0 auto !important;
+          padding-top: 0 !important;
         }
 
-        /* Collapse the empty right-hand visual box that pushed the headline down */
+        /* Collapse the empty right-hand visual box */
         [data-hero-root="true"] div:not(:has(h1)):not(:has(a)):not(:has(button)):not(:has(span)):not(.hero3d-bg-layer):not(.hero3d):not(.hero3d-badges),
         section:has(h1) > div > div:not(:has(h1)):not(:has(a)):not(:has(button)) {
           position: static !important;
@@ -72,7 +72,7 @@ export default function Hero3DLoader() {
           padding: 0 !important;
         }
 
-        /* Fix squished UI / UX pill and keep floating badges crisp */
+        /* Keep floating badges crisp */
         [data-hero-root="true"] span,
         section:has(h1) span {
           white-space: nowrap !important;
@@ -86,16 +86,19 @@ export default function Hero3DLoader() {
           justify-content: center !important;
         }
 
-        /* Faint full-bleed globe layer behind the headline and tagline */
+        /* Faint full-bleed globe layer pinned to the top behind the headline */
         .hero3d-bg-layer {
           position: absolute !important;
-          inset: 0 !important;
+          top: 0 !important;
+          bottom: 0 !important;
           width: 100vw !important;
           height: 100% !important;
           left: 50% !important;
           transform: translateX(-50%) !important;
           z-index: 1 !important;
           pointer-events: none !important;
+          user-select: none !important;
+          touch-action: auto !important;
           opacity: 0.45 !important;
         }
 
@@ -106,7 +109,7 @@ export default function Hero3DLoader() {
           inset: 0;
           background: linear-gradient(
             to bottom,
-            rgba(10, 10, 14, 0.1) 0%,
+            rgba(10, 10, 14, 0.08) 0%,
             rgba(10, 10, 14, 0.3) 55%,
             rgba(10, 10, 14, 0.96) 100%
           );
@@ -122,6 +125,8 @@ export default function Hero3DLoader() {
           display: block !important;
           width: 100% !important;
           height: 100% !important;
+          pointer-events: none !important;
+          touch-action: auto !important;
         }
 
         /* Floating tech cards framed around the edges */
