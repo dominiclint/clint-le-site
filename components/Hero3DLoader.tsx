@@ -3,7 +3,7 @@
 export default function Hero3DLoader() {
   return (
     <style jsx global>{`
-      /* Single hero section containing both the overlapped globe and centered text */
+      /* Single unified hero section */
       main > section:first-of-type {
         position: relative !important;
         display: flex !important;
@@ -11,21 +11,33 @@ export default function Hero3DLoader() {
         align-items: center !important;
         justify-content: center !important;
         text-align: center !important;
-        min-height: clamp(580px, 85vh, 860px) !important;
-        padding-top: clamp(5rem, 10vh, 7.5rem) !important;
-        padding-bottom: clamp(3rem, 6vh, 5rem) !important;
+        min-height: clamp(540px, 78vh, 780px) !important;
+        padding-top: clamp(4.5rem, 9vh, 7rem) !important;
+        padding-bottom: clamp(3rem, 6vh, 4.5rem) !important;
         overflow: hidden !important;
       }
 
-      /* Hero text content sits ON TOP of the globe */
-      main > section:first-of-type > div:has(h1) {
+      /* Flatten any intermediate grid/flex wrapper so text and globe share the exact same box */
+      main > section:first-of-type > div:has(h1):has(.hero3d),
+      main > section:first-of-type > div:has(h1):has(.hero3d-fallback) {
+        position: static !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        width: 100% !important;
+        max-width: 820px !important;
+        margin: 0 auto !important;
+      }
+
+      /* Text block sits ON TOP of the globe */
+      main > section:first-of-type div:has(> h1) {
         position: relative !important;
-        z-index: 5 !important;
+        z-index: 10 !important;
         display: flex !important;
         flex-direction: column !important;
         align-items: center !important;
         text-align: center !important;
-        max-width: 820px !important;
+        max-width: 800px !important;
         width: 100% !important;
         margin: 0 auto !important;
       }
@@ -33,37 +45,27 @@ export default function Hero3DLoader() {
       /* Center CTA buttons and stats row */
       main > section:first-of-type div:has(> a),
       main > section:first-of-type div:has(> button) {
+        position: relative !important;
+        z-index: 10 !important;
         justify-content: center !important;
       }
 
-      /* Make the 3D globe wrapper stretch full-bleed BEHIND the text in the same section */
-      main > section:first-of-type > div:has(.hero3d),
-      main > section:first-of-type > div:has(.hero3d-fallback) {
+      /* Pull the 3D wrapper out of document flow so it NEVER pushes below the text */
+      main > section:first-of-type div:has(> .hero3d),
+      main > section:first-of-type div:has(> .hero3d-fallback) {
         position: absolute !important;
-        inset: 0 !important;
+        top: 0 !important;
+        left: 50% !important;
+        transform: translateX(-50%) !important;
         width: 100vw !important;
         max-width: 100vw !important;
         height: 100% !important;
-        margin-left: calc(50% - 50vw) !important;
-        margin-right: calc(50% - 50vw) !important;
+        min-height: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
         z-index: 1 !important;
         pointer-events: none !important;
-        opacity: 0.65 !important;
-      }
-
-      /* Soft dark radial vignette behind text so headline remains high-contrast */
-      main > section:first-of-type > div:has(.hero3d)::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        background: radial-gradient(
-          circle at 50% 48%,
-          rgba(10, 10, 14, 0.55) 0%,
-          rgba(10, 10, 14, 0.2) 55%,
-          rgba(10, 10, 14, 0.85) 100%
-        );
-        z-index: 2;
-        pointer-events: none;
+        opacity: 0.45 !important;
       }
 
       .hero3d,
@@ -76,14 +78,29 @@ export default function Hero3DLoader() {
         height: 100% !important;
       }
 
-      /* Floating tech cards framed around the edges so they don't cover the headline */
+      /* Smooth bottom fade so the Northern Hemisphere horizon dissolves cleanly */
+      main > section:first-of-type::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          to bottom,
+          rgba(10, 10, 14, 0.15) 0%,
+          rgba(10, 10, 14, 0.35) 55%,
+          rgba(10, 10, 14, 0.96) 100%
+        );
+        z-index: 2;
+        pointer-events: none;
+      }
+
+      /* Floating tech cards framed gently around the globe */
       .hero3d-badges {
         position: absolute;
         inset: 0;
-        max-width: 1200px;
+        max-width: 1140px;
         width: 100%;
         margin: 0 auto;
-        z-index: 3;
+        z-index: 4;
         pointer-events: none;
       }
 
@@ -91,15 +108,15 @@ export default function Hero3DLoader() {
         position: absolute;
         display: inline-flex;
         align-items: center;
-        gap: 0.45rem;
-        padding: 0.38rem 0.85rem;
+        gap: 0.4rem;
+        padding: 0.35rem 0.8rem;
         border-radius: 9999px;
-        background: rgba(16, 16, 22, 0.65);
+        background: rgba(16, 16, 22, 0.7);
         backdrop-filter: blur(8px);
         -webkit-backdrop-filter: blur(8px);
         border: 1px solid rgba(255, 255, 255, 0.12);
         color: rgba(244, 246, 255, 0.85);
-        font-size: clamp(0.65rem, 1.4vw, 0.78rem);
+        font-size: clamp(0.64rem, 1.3vw, 0.76rem);
         letter-spacing: 0.06em;
         text-transform: uppercase;
         white-space: nowrap;
@@ -118,28 +135,25 @@ export default function Hero3DLoader() {
         background: #9b72ff;
       }
 
-      .hero3d-badge:nth-child(2) { animation-delay: -1.3s; }
-      .hero3d-badge:nth-child(3) { animation-delay: -2.6s; }
-      .hero3d-badge:nth-child(4) { animation-delay: -3.8s; }
-      .hero3d-badge:nth-child(5) { animation-delay: -0.9s; }
-      .hero3d-badge:nth-child(6) { animation-delay: -2.1s; }
+      .hero3d-badge:nth-child(2) { animation-delay: -1.4s; }
+      .hero3d-badge:nth-child(3) { animation-delay: -2.7s; }
+      .hero3d-badge:nth-child(4) { animation-delay: -3.9s; }
 
       @keyframes heroFloat {
         0%, 100% { transform: translateY(0px); }
         50% { transform: translateY(-6px); }
       }
 
-      /* Keep bottom hero bar cleanly spaced */
+      /* Keep bottom hero ticker cleanly spaced at the bottom of the same section */
       main > section:first-of-type > div:last-child:not(:has(h1)):not(:has(.hero3d)) {
         position: relative !important;
-        z-index: 5 !important;
+        z-index: 10 !important;
         width: 100% !important;
         margin-top: 2.5rem !important;
         gap: 1.5rem !important;
         justify-content: center !important;
       }
 
-      /* Mobile: keep side badges tucked near top/bottom corners away from center headline */
       @media (max-width: 640px) {
         .hero3d-badge:nth-child(3),
         .hero3d-badge:nth-child(4) {
@@ -149,4 +163,3 @@ export default function Hero3DLoader() {
     `}</style>
   );
 }
-
