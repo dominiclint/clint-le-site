@@ -21,35 +21,38 @@ export default function Hero3D() {
     renderer.domElement.style.cssText = 'width:100%;height:100%;display:block;pointer-events:none';
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
-    camera.position.set(0, 1.35, 8.2);
-    camera.lookAt(0, 1.1, 0);
+    const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+    camera.position.set(0, 1.85, 7.2);
+    camera.lookAt(0, 1.35, 0);
 
     const globeGroup = new THREE.Group();
-    // Positioned high so the Northern Hemisphere crown sits right behind the raised headline
-    globeGroup.position.set(0, -0.55, 0);
-    globeGroup.rotation.x = 0.18;
+    // Large horizon globe centered behind the headline and spanning full screen width
+    globeGroup.position.set(0, -1.75, 0);
+    globeGroup.rotation.x = 0.22;
     scene.add(globeGroup);
 
-    const radius = 3.1;
+    const radius = 4.6;
 
-    // 1. Northern Hemisphere Wireframe Grid
-    const wireGeo = new THREE.SphereGeometry(radius, 40, 18, 0, Math.PI * 2, 0, Math.PI * 0.54);
+    // 1. Wide Horizon Wireframe Grid with Smooth Bottom Alpha Fade
+    const wireGeo = new THREE.SphereGeometry(radius, 52, 24, 0, Math.PI * 2, 0, Math.PI * 0.56);
     const wireMat = new THREE.MeshBasicMaterial({
       color: 0x8a63ff,
       wireframe: true,
       transparent: true,
-      opacity: 0.11,
+      opacity: 0.09,
     });
     globeGroup.add(new THREE.Mesh(wireGeo, wireMat));
 
-    // 2. Digital Dotted World Map on Northern Hemisphere Only (y >= -0.12)
+    // 2. Digital Dotted World Map with Vertex Colors Fading Smoothly to Black/Transparent at the Bottom
     const dotPositions: number[] = [];
-    const totalSamples = 3200;
+    const dotColors: number[] = [];
+    const baseColor = new THREE.Color(0xb79cff);
+    const totalSamples = 4800;
     const phi = Math.PI * (3 - Math.sqrt(5));
+
     for (let i = 0; i < totalSamples; i++) {
       const y = 1 - (i / (totalSamples - 1)) * 2;
-      if (y < -0.12) continue;
+      if (y < -0.05) continue;
 
       const rAtY = Math.sqrt(1 - y * y);
       const theta = phi * i;
@@ -61,30 +64,38 @@ export default function Hero3D() {
         Math.sin(lat * 5.8 - lon * 3.1) * 0.45;
       if (mask < -0.35) continue;
 
+      // Smooth fade factor: 0 at y = -0.05 -> 1 at y >= 0.45 (eliminates any hard bottom edge)
+      const fade = THREE.MathUtils.smoothstep(y, -0.05, 0.45);
+
       dotPositions.push(
         Math.cos(theta) * rAtY * radius,
         y * radius,
         Math.sin(theta) * rAtY * radius,
       );
+      dotColors.push(baseColor.r * fade, baseColor.g * fade, baseColor.b * fade);
     }
 
     const dotGeo = new THREE.BufferGeometry();
     dotGeo.setAttribute('position', new THREE.Float32BufferAttribute(dotPositions, 3));
+    dotGeo.setAttribute('color', new THREE.Float32BufferAttribute(dotColors, 3));
     const dotMat = new THREE.PointsMaterial({
-      color: 0xb79cff,
-      size: 0.042,
+      size: 0.048,
+      vertexColors: true,
       transparent: true,
-      opacity: 0.42,
+      opacity: 0.55,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
     });
     globeGroup.add(new THREE.Points(dotGeo, dotMat));
 
-    // 3. Glowing Network Nodes on Northern Hemisphere
+    // 3. Glowing Network Nodes on Upper Horizon (kept well above the bottom fade zone)
     const nodeCoords: THREE.Vector3[] = [];
-    const nodeGeo = new THREE.SphereGeometry(0.055, 10, 10);
+    const nodeGeo = new THREE.SphereGeometry(0.06, 10, 10);
 
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < 22; i++) {
       const u = Math.random();
-      const p = 0.15 + Math.random() * (Math.PI * 0.48);
+      // Keep nodes in the upper crown [0.16, PI * 0.38] so none sit abruptly at the cut edge
+      const p = 0.16 + Math.random() * (Math.PI * 0.36);
       const theta = 2 * Math.PI * u;
 
       const pos = new THREE.Vector3(
@@ -106,20 +117,20 @@ export default function Hero3D() {
       globeGroup.add(nodeMesh);
     }
 
-    // 4. Curved Network Connection Arcs across the Northern Hemisphere
+    // 4. Curved Network Connection Arcs
     for (let i = 0; i < nodeCoords.length; i++) {
       const start = nodeCoords[i];
       const end = nodeCoords[(i + 3) % nodeCoords.length];
       const mid = start.clone().add(end).multiplyScalar(0.5);
       const dist = start.distanceTo(end);
-      mid.normalize().multiplyScalar(radius + dist * 0.2);
+      mid.normalize().multiplyScalar(radius + dist * 0.18);
 
       const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
-      const arcGeo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(32));
+      const arcGeo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(36));
       const arcMat = new THREE.LineBasicMaterial({
         color: i % 2 === 0 ? 0xc6ff4d : 0x8a63ff,
         transparent: true,
-        opacity: 0.26,
+        opacity: 0.25,
       });
       globeGroup.add(new THREE.Line(arcGeo, arcMat));
     }
@@ -130,7 +141,8 @@ export default function Hero3D() {
       const h = Math.max(Math.round(rect.height), 430);
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
-      camera.position.z = w < 640 ? 9.6 : w < 1024 ? 8.4 : 7.8;
+      // Scale distance so the globe horizon spans edge-to-edge across mobile, tablet, and desktop
+      camera.position.z = w < 640 ? 7.9 : w < 1024 ? 7.2 : 6.6;
       camera.updateProjectionMatrix();
     };
     resize();
@@ -144,9 +156,8 @@ export default function Hero3D() {
       raf = requestAnimationFrame(tick);
       const t = reduce ? 0 : clock.getElapsedTime();
 
-      // Autonomous rotation only
       globeGroup.rotation.y = t * 0.14;
-      globeGroup.rotation.x = 0.18;
+      globeGroup.rotation.x = 0.22;
 
       renderer.render(scene, camera);
     };
@@ -169,4 +180,4 @@ export default function Hero3D() {
   }, []);
 
   return <div ref={mount} className="hero3d" aria-hidden="true" />;
-      }
+}
